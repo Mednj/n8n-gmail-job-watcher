@@ -33,6 +33,11 @@ docker cp -q workflow/gmail-job-watcher.json "$container:$work/release.json"
 published=true
 n8n export:workflow --id="$id" --published --output="$work/live.json" 2>/dev/null || { published=false; n8n export:workflow --id="$id" --output="$work/live.json"; }
 
+inside node "$work/merge.mjs" merge "$work/live.json" "$work/release.json" "$work/next.json"
+if inside node "$work/merge.mjs" same "$work/live.json" "$work/next.json"; then
+  echo "n8n already runs this version."; exit 0
+fi
+
 mkdir -p "$backups"
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 docker cp -q "$container:$work/live.json" "$backups/$stamp.json"
@@ -40,11 +45,6 @@ docker cp -q "$container:$work/live.json" "$backups/$stamp.json"
 # shellcheck disable=SC2012
 ls -1t "$backups"/*.json | tail -n +11 | xargs -r rm --
 echo "Saved the running version as $stamp.json"
-
-inside node "$work/merge.mjs" merge "$work/live.json" "$work/release.json" "$work/next.json"
-if inside node "$work/merge.mjs" same "$work/live.json" "$work/next.json"; then
-  echo "n8n already runs this version."; exit 0
-fi
 
 rollback() {
   trap - ERR
