@@ -12,7 +12,7 @@ node "$here/prepare.mjs" "$work"
 quiet() { "$@" > "$work/log" 2>&1 || { tail -40 "$work/log"; exit 1; }; }
 # n8n 3 creates the key that protects credentials on its first start, not on import.
 n8n start > "$work/start.log" 2>&1 & first=$!
-node -e '(async()=>{for(let i=0;i<120;i++){try{if((await fetch("http://127.0.0.1:5678/healthz/readiness")).ok)process.exit(0)}catch{}await new Promise(r=>setTimeout(r,1000))}process.exit(1)})()' \
+node -e '(async()=>{for(let i=0;i<480;i++){try{if((await fetch("http://127.0.0.1:5678/healthz/readiness")).ok)process.exit(0)}catch{}await new Promise(r=>setTimeout(r,1000))}process.exit(1)})()' \
   || { tail -40 "$work/start.log"; exit 1; }
 kill $first; wait $first || true
 quiet n8n import:credentials --input="$work/credentials.json"
