@@ -35,20 +35,9 @@ The result in Job Watcher, where the key this workflow uses is also created:
 
 ## How it works
 
-```mermaid
-flowchart LR
-    gmail["📧 Gmail<br/>new email (IMAP)"] --> filter{"Looks like a reply<br/>to an application?"}
-    filter -->|no| stop["Ends here,<br/>never sent to the AI"]
-    filter -->|yes| claude["🤖 Claude Haiku<br/>outcome, company, job title"]
-    claude --> kind{"Outcome"}
-    kind -->|"received / other"| stop2["Ends here"]
-    kind -->|"rejected, interview, offer"| match["🔎 Match with the<br/>tracked applications"]
-    jw[("Job Watcher<br/>applications")] --> match
-    match -->|"clear rejection"| update["✅ Set status to rejected"]
-    match -->|"anything else"| ask["💬 Telegram:<br/>please check"]
-    update --> jw
-    update --> told["💬 Telegram: done"]
-```
+![An email reply is filtered, read by Claude Haiku and matched with the tracked applications; a clear rejection updates the status, anything else asks on Telegram](docs/images/how-it-works.png)
+
+<sub>Made in Lucidchart.</sub>
 
 1. **Filter.** Job alerts, newsletters and anything without a word about an application stop here.
 2. **Read.** Claude returns three fields in a fixed form: the outcome, the names of the company and
