@@ -60,5 +60,5 @@ if [[ "$published" == false ]]; then echo "Imported. The workflow is not publish
 n8n publish:workflow --id="$id"
 restart
 n8n export:workflow --id="$id" --published --output="$work/now.json"
-inside node "$work/merge.mjs" same "$work/next.json" "$work/now.json"
+inside node "$work/merge.mjs" same "$work/now.json" "$work/next.json"
 echo "Released $(git rev-parse --short HEAD 2>/dev/null || echo "this version"): published and n8n is healthy"

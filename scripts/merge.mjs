@@ -31,18 +31,24 @@ export function merge(live, release) {
   return { ...next, id: live.id, name: live.name, active: false };
 }
 
-// True when the published workflow runs exactly the nodes that were released.
-export const sameNodes = (a, b) => {
-  const pick = workflow => JSON.stringify(workflow.nodes.map(({ name, type, parameters, credentials }) =>
-    ({ name, type, parameters, credentials: Object.fromEntries(Object.entries(credentials ?? {}).map(([k, v]) => [k, v.id])) }))
-    .sort((x, y) => x.name.localeCompare(y.name)));
-  return pick(a) === pick(b);
+// True when n8n runs exactly what was released. n8n adds settings of its own: those are ignored.
+const sorted = value => Array.isArray(value) ? value.map(sorted) : value && typeof value === "object"
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sorted(value[key])])) : value;
+export const same = (running, released) => {
+  const pick = workflow => JSON.stringify(sorted({
+    nodes: workflow.nodes.map(({ name, type, parameters, credentials }) =>
+      ({ name, type, parameters, credentials: Object.fromEntries(Object.entries(credentials ?? {}).map(([k, v]) => [k, v.id])) }))
+      .sort((x, y) => (x.name < y.name ? -1 : 1)),
+    connections: workflow.connections,
+    settings: Object.fromEntries(Object.keys(released.settings ?? {}).map(key => [key, workflow.settings?.[key]])),
+  }));
+  return pick(running) === pick(released);
 };
 
 const load = path => { const data = JSON.parse(readFileSync(path, "utf8")); return Array.isArray(data) ? data[0] : data; };
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, a, b, out] = process.argv.slice(2);
   if (command === "merge") writeFileSync(out, JSON.stringify([merge(load(a), load(b))]));
-  else if (command === "same") process.exit(sameNodes(load(a), load(b)) ? 0 : 1);
+  else if (command === "same") process.exit(same(load(a), load(b)) ? 0 : 1);
   else process.exit(2);
 }
