@@ -106,16 +106,16 @@ N8N_IMAGE=docker.n8n.io/n8nio/n8n:3.6.8 bash scripts/verify-preprod.sh   # the w
 src/                 the code of each step, Claude's instructions, the workflow's layout
 workflow/            the file n8n imports
 tests/               unit tests, demo data, and a run in a real n8n with local stand-ins
-scripts/             build, isolated check, release into n8n, runner setup
+scripts/             build, isolated check, release into n8n
 docs/CI_CD.md        how a change reaches the server
 ```
 
 ## CI/CD
 
-A merge into `dev` is tested in a real n8n on GitHub's runner and, at the same time, in a throwaway
-copy of the server's own n8n. When both pass, the commit moves to `test`, `pre-prod` and `main` and is
-released into n8n. A release changes the code only: keys, trial mode and chat ID stay as they are on
-the server, and the previous version is put back if anything fails. Details: [docs/CI_CD.md](docs/CI_CD.md).
+A merge into `dev` is tested in a real n8n and, when it passes, moves to `test`, `pre-prod` and `main`.
+The home server then runs that version in a throwaway copy of its own n8n, with no network, and releases
+it. A release changes the code only: keys, trial mode and chat ID stay as they are on the server, and
+the previous version is put back if anything fails. Details: [docs/CI_CD.md](docs/CI_CD.md).
 
 ## Related
 

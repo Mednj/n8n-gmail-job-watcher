@@ -1,7 +1,7 @@
-name: CI and deploy
-# Same path as Job Watcher (docs/CI_CD.md): a merge into dev is tested on GitHub's runner
-# while the home server runs the workflow in a throwaway copy of its own n8n. When both
-# pass, that exact commit moves to test, pre-prod and main, and is released into n8n.
+name: CI and promotion
+# A merge into dev is tested in a real n8n; when it passes, that exact commit moves to
+# test, pre-prod and main. The home server then checks and releases main (docs/CI_CD.md).
+# No job here runs on the server: this repository is public and has no runner on it.
 on:
   push:
     branches: [main, dev, test, pre-prod]
@@ -15,7 +15,7 @@ concurrency:
   group: n8n-workflow-${{ github.event_name == 'pull_request' && 'pr' || 'run' }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  # The n8n version the hosted tests use; the server check uses the image production runs.
+  # The version tested here; before a release, the server also checks with its own image.
   N8N_IMAGE: docker.n8n.io/n8nio/n8n:3.6.8
 jobs:
   gate:
@@ -85,36 +85,19 @@ jobs:
           if [[ "${{ needs.gate.outputs.tested }}" == "true" ]]; then exit 0; fi
           [[ "${{ needs.unit.result }}" == "success" && "${{ needs.n8n.result }}" == "success" ]]
 
-  preprod:
-    name: Isolated verification on home server
-    # Never for pull requests: code from a fork must not reach the server.
-    if: >-
-      github.event_name == 'push' && vars.DEPLOYMENT_ENABLED == 'true' &&
-      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/pre-prod')
-    runs-on: [self-hosted, Linux, X64, n8n-gmail-job-watcher]
-    timeout-minutes: 15
-    env:
-      N8N_IMAGE: ''
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: bash scripts/verify-preprod.sh
-
   promote:
     name: Promote to test, pre-prod and main
-    needs: [checks, preprod]
+    needs: checks
     # AUTO_PROMOTE=false (repository variable) or "[no-prod]" in the merged PR title
     # stops a release at dev.
     if: >-
-      always() && needs.checks.result == 'success' && needs.preprod.result == 'success' &&
+      always() && needs.checks.result == 'success' &&
       github.event_name == 'push' && github.ref == 'refs/heads/dev' &&
       vars.AUTO_PROMOTE != 'false' && !contains(github.event.head_commit.message, '[no-prod]')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
-      actions: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,24 +114,3 @@ jobs:
             "${{ github.sha }}:refs/heads/test" \
             "${{ github.sha }}:refs/heads/pre-prod" \
             "${{ github.sha }}:refs/heads/main"
-      - name: Start the release run on main
-        # Pushes made with this token start no workflow; a dispatch does.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --repo "${{ github.repository }}" --ref main
-
-  deploy:
-    name: Release into n8n on home server
-    needs: checks
-    if: >-
-      always() && needs.checks.result == 'success' &&
-      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      vars.DEPLOYMENT_ENABLED == 'true'
-    runs-on: [self-hosted, Linux, X64, n8n-gmail-job-watcher]
-    timeout-minutes: 15
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: bash scripts/deploy.sh

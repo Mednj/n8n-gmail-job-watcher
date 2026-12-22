@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { merge, sameNodes } from "../scripts/merge.mjs";
+import { merge, same } from "../scripts/merge.mjs";
 import { workflow } from "./helpers.mjs";
 
 const types = { "New email in Gmail": "imap", "Claude reads the email": "anthropicApi", "Get my applications": "httpBearerAuth",
@@ -26,8 +26,16 @@ test("a release keeps the keys, the settings and the place in the mailbox", () =
 test("a release brings the new code", () => {
   const old = live();
   old.nodes.find(n => n.name === "Read the answer").parameters.jsCode = "return [];";
-  assert.ok(!sameNodes(old, merge(old, workflow)));
-  assert.ok(sameNodes(live(), merge(live(), workflow)));
+  assert.ok(!same(old, merge(old, workflow)));
+  assert.ok(same(live(), merge(live(), workflow)));
+});
+test("a change of links or settings alone is a release too", () => {
+  const relinked = live(); delete relinked.connections["Read the answer"];
+  assert.ok(!same(relinked, merge(relinked, workflow)));
+  const storing = live(); storing.settings.saveDataSuccessExecution = "all";
+  assert.ok(!same(storing, merge(storing, workflow)));
+  const extra = live(); extra.settings.addedByN8n = true;
+  assert.ok(same(extra, merge(extra, workflow)));
 });
 test("a new step reuses the saved key of the same kind", () => {
   const release = structuredClone(workflow);
