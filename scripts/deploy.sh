@@ -16,7 +16,7 @@ n8n() { local log; log=$(inside n8n "$@" 2>&1) || { echo "n8n $1 failed: $(tail 
 restart() {
   docker restart "$container" >/dev/null
   for _ in $(seq 1 90); do
-    inside node -e 'fetch("http://127.0.0.1:5678/healthz").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))' 2>/dev/null && return 0
+    inside node -e 'fetch("http://127.0.0.1:5678/healthz/readiness").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))' 2>/dev/null && return 0
     sleep 2
   done
   echo "n8n did not become healthy" >&2; return 1
