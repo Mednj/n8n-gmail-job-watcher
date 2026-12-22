@@ -9,7 +9,7 @@ finish() { cp "$original" workflow/gmail-job-watcher.json; docker rm -f "$N8N_CO
 trap finish EXIT
 fail() { echo "FAILED: $1" >&2; exit 1; }
 inside() { docker exec "$N8N_CONTAINER" "$@"; }
-healthy() { for _ in $(seq 1 60); do inside node -e 'fetch("http://127.0.0.1:5678/healthz").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))' 2>/dev/null && return; sleep 2; done; fail "n8n did not start"; }
+healthy() { for _ in $(seq 1 60); do inside node -e 'fetch("http://127.0.0.1:5678/healthz/readiness").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))' 2>/dev/null && return; sleep 2; done; fail "n8n did not start"; }
 published() { inside n8n export:workflow --id=demo-old --published --output=/tmp/now.json >/dev/null 2>&1; docker cp -q "$N8N_CONTAINER:/tmp/now.json" "$work/now.json"; }
 
 docker run -d --name "$N8N_CONTAINER" --network none -e N8N_ENCRYPTION_KEY=demo -e N8N_DIAGNOSTICS_ENABLED=false "$N8N_IMAGE" >/dev/null
