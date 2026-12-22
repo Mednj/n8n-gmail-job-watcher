@@ -1,0 +1,483 @@
+{
+  "name": "Gmail to Job Watcher - application replies",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "nothing",
+        "format": "simple",
+        "downloadAttachments": false,
+        "options": {
+          "customEmailConfig": "[\"ALL\"]",
+          "forceReconnect": 30
+        }
+      },
+      "id": "d40d8048-0000-4000-8000-000000001000",
+      "name": "New email in Gmail",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "trial_mode",
+              "name": "trial_mode",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "telegram_chat_id",
+              "name": "telegram_chat_id",
+              "value": "PUT_YOUR_CHAT_ID_HERE",
+              "type": "string"
+            },
+            {
+              "id": "job_watcher_url",
+              "name": "job_watcher_url",
+              "value": "http://localhost:8000",
+              "type": "string"
+            },
+            {
+              "id": "job_watcher_link",
+              "name": "job_watcher_link",
+              "value": "https://job-watcher.yndevs.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "dec28663-0000-4000-8000-000220001000",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "@@filter.js"
+      },
+      "id": "8d551fe0-0000-4000-8000-000440001000",
+      "name": "Keep application emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "a8b1fe1c-0000-4000-8000-000660001000",
+      "name": "Claude reads the email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "@@read.js"
+      },
+      "id": "3b4e6e4f-0000-4000-8000-000880001000",
+      "name": "Read the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.job_watcher_url }}/api/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 100 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.items.length < 100 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 30
+            }
+          }
+        }
+      },
+      "id": "ea584f64-0000-4000-8000-001100001000",
+      "name": "Get my applications",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "@@match.js + decide.js"
+      },
+      "id": "2e9ba5b3-0000-4000-8000-001320001000",
+      "name": "Match email to application",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "apply",
+              "leftValue": "={{ $json.apply }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d8e9a1a6-0000-4000-8000-001540001000",
+      "name": "Update now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "@@split.js"
+      },
+      "id": "a7779cfd-0000-4000-8000-001760000880",
+      "name": "One line per update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Settings').first().json.job_watcher_url }}/api/applications/{{ encodeURIComponent($json.job_key) }}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'rejected', version: $json.version }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "c9e17e55-0000-4000-8000-001980000880",
+      "name": "Set status to rejected",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "@@report.js"
+      },
+      "id": "86ac71ab-0000-4000-8000-002200000880",
+      "name": "Check the updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Settings').first().json.telegram_chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "7a3ed46e-0000-4000-8000-002420000880",
+      "name": "Tell me on Telegram (done)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Settings').first().json.telegram_chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "e262eee2-0000-4000-8000-001760001120",
+      "name": "Tell me on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "width": 640,
+        "height": 270,
+        "content": "## Gmail → Job Watcher\nReads replies to applications and marks clear rejections in Job Watcher.\n\n**Trial mode** (see *Settings*): while `trial_mode` is true, nothing is updated. You only get a Telegram message saying what it would change.\n\nInterviews, offers and doubtful matches are never updated: you get a message instead.\nOnly emails that look like job replies are sent to Claude.\n\nThis workflow is released from GitHub: change it there, not here."
+      },
+      "id": "50618fcd-0000-4000-8000--00020000660",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "New email in Gmail": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Keep application emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep application emails": {
+      "main": [
+        [
+          {
+            "node": "Claude reads the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude reads the email": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the answer": {
+      "main": [
+        [
+          {
+            "node": "Get my applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get my applications": {
+      "main": [
+        [
+          {
+            "node": "Match email to application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match email to application": {
+      "main": [
+        [
+          {
+            "node": "Update now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update now?": {
+      "main": [
+        [
+          {
+            "node": "One line per update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell me on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One line per update": {
+      "main": [
+        [
+          {
+            "node": "Set status to rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set status to rejected": {
+      "main": [
+        [
+          {
+            "node": "Check the updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the updates": {
+      "main": [
+        [
+          {
+            "node": "Tell me on Telegram (done)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "saveDataSuccessExecution": "none"
+  },
+  "active": false
+}

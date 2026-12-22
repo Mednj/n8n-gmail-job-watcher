@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const load = path => { const data = JSON.parse(readFileSync(path, "utf8")); return Array.isArray(data) ? data[0] : data; };
+const now = load(process.argv[2]);
+const node = name => now.nodes.find(n => n.name === name);
+const setting = name => node("Settings").parameters.assignments.assignments.find(s => s.name === name).value;
+assert.match(node("Read the answer").parameters.jsCode, /OUTCOMES/, "new code");
+assert.equal(setting("trial_mode"), false, "settings kept");
+assert.equal(setting("telegram_chat_id"), "42", "settings kept");
+assert.equal(node("Claude reads the email").credentials.anthropicApi.id, "demoClaude", "keys kept");
+assert.equal(now.staticData?.["node:New email in Gmail"]?.lastMessageUid, 42, "place in the mailbox kept");
+console.log("Published version: new code, same keys, settings and mailbox position");

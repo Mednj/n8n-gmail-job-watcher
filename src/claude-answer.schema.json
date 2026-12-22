@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "rejected",
+        "interview",
+        "offer",
+        "received",
+        "other"
+      ]
+    },
+    "companies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "job_title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "outcome",
+    "companies",
+    "job_title"
+  ],
+  "additionalProperties": false
+}
