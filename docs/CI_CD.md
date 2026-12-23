@@ -3,21 +3,9 @@
 Same branches as [Job Watcher](https://github.com/Mednj/job-watcher/blob/main/docs/CI_CD.md), which
 also carries out the release: its runner is the only one on the home server.
 
-```mermaid
-flowchart TD
-    pr["👩‍💻 Pull request into dev"]:::gh --> merge(["Merge<br/>(the only manual step)"])
-    merge --> tests["☁️ GitHub runner<br/>unit tests, file check<br/>the workflow in a real n8n<br/>release, repeat, roll back"]:::gh
-    tests -->|pass| promote["☁️ Promote<br/>test, pre-prod and main move<br/>to the same commit"]:::gh
-    promote -->|"picked up within about 30 min,<br/>or at once by hand"| smoke["🏠 Home server check<br/>the workflow in a throwaway copy<br/>of the server's own n8n image<br/>no network, demo data"]:::srv
-    smoke -->|pass| deploy["🏠 Release<br/>save the running version<br/>import, publish, restart n8n<br/>check what is published"]:::srv
-    deploy --> live[("n8n<br/>Gmail to Job Watcher")]:::prod
-    deploy -.->|anything fails| back["↩️ Previous version<br/>is put back"]:::bad
+[![Pull request, merge, tests, promotion, check on the home server, release to n8n, with the previous version put back if anything fails](images/release.webp)](images/release.png)
 
-    classDef gh fill:#e8f1fd,stroke:#2088FF,color:#0b2540
-    classDef srv fill:#fdeee8,stroke:#E95420,color:#3d1405
-    classDef prod fill:#e6f6ea,stroke:#16a34a,color:#0b3018
-    classDef bad fill:#fdecec,stroke:#dc2626,color:#4a0b0b
-```
+<sub>Made in Lucidchart, animated afterwards. Click for the still picture.</sub>
 
 The server side is the workflow
 [Release n8n workflow](https://github.com/Mednj/job-watcher/actions/workflows/n8n-release.yml) in the
