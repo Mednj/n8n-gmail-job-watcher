@@ -35,9 +35,9 @@ The result in Job Watcher, where the key this workflow uses is also created:
 
 ## How it works
 
-![An email reply is filtered, read by Claude Haiku and matched with the tracked applications; a clear rejection updates the status, anything else asks on Telegram](docs/images/how-it-works.png)
+[![An email reply is filtered, read by Claude Haiku and matched with the tracked applications; a clear rejection updates the status, anything else asks on Telegram](docs/images/how-it-works.webp)](docs/images/how-it-works.png)
 
-<sub>Made in Lucidchart.</sub>
+<sub>Made in Lucidchart, animated afterwards. Click for the still picture.</sub>
 
 1. **Filter.** Job alerts, newsletters and anything without a word about an application stop here.
 2. **Read.** Claude returns three fields in a fixed form: the outcome, the names of the company and

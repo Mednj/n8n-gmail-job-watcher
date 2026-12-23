@@ -3,9 +3,9 @@
 Same branches as [Job Watcher](https://github.com/Mednj/job-watcher/blob/main/docs/CI_CD.md), which
 also carries out the release: its runner is the only one on the home server.
 
-![Pull request, merge, tests, promotion, check on the home server, release to n8n, with the previous version put back if anything fails](images/release.png)
+[![Pull request, merge, tests, promotion, check on the home server, release to n8n, with the previous version put back if anything fails](images/release.webp)](images/release.png)
 
-<sub>Made in Lucidchart.</sub>
+<sub>Made in Lucidchart, animated afterwards. Click for the still picture.</sub>
 
 The server side is the workflow
 [Release n8n workflow](https://github.com/Mednj/job-watcher/actions/workflows/n8n-release.yml) in the
